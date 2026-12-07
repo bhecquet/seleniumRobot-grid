@@ -1,17 +1,69 @@
 package com.infotel.seleniumrobot.grid.servlets.server;
 
 import java.io.File;
-import java.io.IOException;
+import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
+import java.util.HashMap;
+import java.util.Map;
 
 import com.google.common.net.MediaType;
-import jakarta.servlet.ServletOutputStream;
-import jakarta.servlet.http.HttpServlet;
-import jakarta.servlet.http.HttpServletResponse;
-import org.apache.commons.io.FileUtils;
+import org.eclipse.jetty.http.HttpHeader;
+import org.eclipse.jetty.http.HttpStatus;
+import org.eclipse.jetty.io.Content;
+import org.eclipse.jetty.server.Handler;
+import org.eclipse.jetty.server.Request;
+import org.eclipse.jetty.server.Response;
+import org.eclipse.jetty.util.Callback;
+import org.eclipse.jetty.util.Fields;
 
-public abstract class GridServlet extends HttpServlet {
+/**
+ * Base class of all grid web handlers (Jetty 12 core handlers, no servlet API involved)
+ */
+public abstract class GridServlet extends Handler.Abstract {
 
+	@Override
+	public boolean handle(Request request, Response response, Callback callback) {
+		try {
+			switch (request.getMethod()) {
+				case "GET" -> doGet(request, response, callback);
+				case "POST" -> doPost(request, response, callback);
+				default -> Response.writeError(request, response, callback, HttpStatus.METHOD_NOT_ALLOWED_405);
+			}
+		} catch (Throwable e) {
+			Response.writeError(request, response, callback, HttpStatus.INTERNAL_SERVER_ERROR_500, e.getMessage());
+		}
+		return true;
+	}
+
+	/**
+	 * Handle a GET request. The callback MUST be completed
+	 */
+	protected void doGet(Request request, Response response, Callback callback) throws Exception {
+		Response.writeError(request, response, callback, HttpStatus.METHOD_NOT_ALLOWED_405);
+	}
+
+	/**
+	 * Handle a POST request. The callback MUST be completed
+	 */
+	protected void doPost(Request request, Response response, Callback callback) throws Exception {
+		Response.writeError(request, response, callback, HttpStatus.METHOD_NOT_ALLOWED_405);
+	}
+
+	protected static Map<String, String[]> getParameterMap(Request request) {
+		Map<String, String[]> parameters = new HashMap<>();
+		for (Fields.Field field : Request.extractQueryParameters(request)) {
+			parameters.put(field.getName(), field.getValues().toArray(new String[0]));
+		}
+		return parameters;
+	}
+
+	protected static String getParameter(Request request, String name) {
+		return Request.extractQueryParameters(request).getValue(name);
+	}
+
+	protected static String getContentType(Request request) {
+		return request.getHeaders().get(HttpHeader.CONTENT_TYPE);
+	}
 
 	public class ServletResponse {
 		public int httpCode;
@@ -35,33 +87,26 @@ public abstract class GridServlet extends HttpServlet {
 			this.contentType = contentType;
 		}
 
-		public void send(HttpServletResponse resp) {
+		/**
+		 * Write this response. The callback is always completed
+		 */
+		public void send(Response resp, Callback callback) {
 
 			if (message == null && file == null) {
 				message = "null";
 			}
 
 			resp.setStatus(httpCode);
-			resp.setHeader("Content-Type", contentType.toString());
+			resp.getHeaders().put(HttpHeader.CONTENT_TYPE, contentType.toString());
 
 			// send binary data
 			if (file != null) {
-				resp.setContentLengthLong(file.length());
-				try (ServletOutputStream outputStream = resp.getOutputStream()) {
-					FileUtils.copyFile(file, outputStream);
-				} catch (IOException e) {
-					e.printStackTrace();
-                }
+				resp.getHeaders().put(HttpHeader.CONTENT_LENGTH, file.length());
+				Content.copy(Content.Source.from(file.toPath()), resp, callback);
 
-            // send text data
+			// send text data
 			} else {
-				resp.setCharacterEncoding(StandardCharsets.UTF_8.toString());
-				try (ServletOutputStream outputStream = resp.getOutputStream()) {
-					outputStream.print(message);
-					outputStream.flush();
-				} catch (Exception e) {
-					e.printStackTrace();
-				}
+				resp.write(true, ByteBuffer.wrap(message.getBytes(StandardCharsets.UTF_8)), callback);
 			}
 		}
 	}

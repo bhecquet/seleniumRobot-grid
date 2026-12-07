@@ -22,11 +22,11 @@ import java.nio.charset.StandardCharsets;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
-import jakarta.servlet.http.HttpServlet;
 import org.apache.commons.io.IOUtils;
+import org.eclipse.jetty.http.pathmap.PathSpec;
+import org.eclipse.jetty.server.Handler;
 import org.eclipse.jetty.server.Server;
-import org.eclipse.jetty.servlet.ServletContextHandler;
-import org.eclipse.jetty.servlet.ServletHolder;
+import org.eclipse.jetty.server.handler.PathMappingsHandler;
 
 import com.infotel.seleniumrobot.grid.tests.BaseMockitoTest;
 
@@ -38,14 +38,13 @@ public class BaseServletTest extends BaseMockitoTest {
 	
 	public static final String ZIP_FILE_NAME = "test_entry.txt";
 
-    protected Server startServerForServlet(HttpServlet servlet, String path) throws Exception {
+    protected Server startServerForServlet(Handler handler, String path) throws Exception {
         Server server = new Server(0);
 
-        ServletContextHandler context = new ServletContextHandler(ServletContextHandler.SESSIONS);
-        context.setContextPath("/");
-        server.setHandler(context);
+        PathMappingsHandler handlers = new PathMappingsHandler();
+        server.setHandler(handlers);
 
-        context.addServlet(new ServletHolder(servlet), path);
+        handlers.addMapping(PathSpec.from(path), handler);
         server.start();
 
         return server;

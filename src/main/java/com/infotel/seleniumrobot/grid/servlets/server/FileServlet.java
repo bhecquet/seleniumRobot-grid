@@ -2,14 +2,15 @@ package com.infotel.seleniumrobot.grid.servlets.server;
 
 import com.google.common.net.MediaType;
 import com.infotel.seleniumrobot.grid.utils.Utils;
-import jakarta.servlet.ServletException;
-import jakarta.servlet.ServletInputStream;
-import jakarta.servlet.ServletOutputStream;
-import jakarta.servlet.http.HttpServletRequest;
-import jakarta.servlet.http.HttpServletResponse;
 import org.apache.commons.io.IOUtils;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
+import org.eclipse.jetty.http.HttpHeader;
+import org.eclipse.jetty.http.HttpStatus;
+import org.eclipse.jetty.io.Content;
+import org.eclipse.jetty.server.Request;
+import org.eclipse.jetty.server.Response;
+import org.eclipse.jetty.util.Callback;
 import org.zeroturnaround.zip.commons.FileUtils;
 
 import java.io.*;
@@ -36,10 +37,7 @@ import java.util.UUID;
 public class FileServlet extends GridServlet {
 
 
-    /**
-     *
-     */
-    private static final long serialVersionUID = 1L;
+    private static final String SERVLET_NAME = "FileServlet";
     public static final String UPLOAD_DIR = "upload";
     private static final Integer KEEP_DURATION = 24;
     public static final String FILE_PREFIX = "file:";
@@ -54,19 +52,20 @@ public class FileServlet extends GridServlet {
      * This returns the path where files where unzipped
      */
     @Override
-    protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
+    protected void doPost(Request req, Response resp, Callback callback) {
 
         // removed files older than 24 hours
         removeOldFiles();
 
-        if (!MediaType.OCTET_STREAM.toString().equals(req.getContentType())) {
-            resp.sendError(HttpServletResponse.SC_BAD_REQUEST, "Content type " + req.getContentType() + " is not supported");
+        String contentType = getContentType(req);
+        if (!MediaType.OCTET_STREAM.toString().equals(contentType)) {
+            Response.writeError(req, resp, callback, HttpStatus.BAD_REQUEST_400, "Content type " + contentType + " is not supported");
             return;
         }
 
         try {
             File tempFile = File.createTempFile("selenium_node", ".zip");
-            try (ServletInputStream inputStream = req.getInputStream();
+            try (InputStream inputStream = Content.Source.asInputStream(req);
                  OutputStream outputStream = new FileOutputStream(tempFile)) {
                 IOUtils.copy(inputStream, outputStream);
             }
@@ -76,10 +75,9 @@ public class FileServlet extends GridServlet {
                 throw new IOException("Unable to delete file: " + tempFile);
             }
 
-            PrintWriter writer = resp.getWriter();
             String subDir;
-            if (req.getParameter("output") != null) {
-                subDir = UPLOAD_DIR + "/" + req.getParameter("output") + "/" + UUID.randomUUID();
+            if (getParameter(req, "output") != null) {
+                subDir = UPLOAD_DIR + "/" + getParameter(req, "output") + "/" + UUID.randomUUID();
 
             } else {
                 subDir = UPLOAD_DIR + "/temp";
@@ -88,13 +86,15 @@ public class FileServlet extends GridServlet {
             FileUtils.copyDirectory(imagesBaseDir, copyTo);
             logger.info("file uploaded to " + copyTo.getAbsolutePath());
 
-            if (req.getParameter("localPath") != null && "true".equalsIgnoreCase(req.getParameter("localPath"))) {
-                writer.write(new File(subDir).getAbsolutePath().replace("\\", "/"));
+            String reply;
+            if ("true".equalsIgnoreCase(getParameter(req, "localPath"))) {
+                reply = new File(subDir).getAbsolutePath().replace("\\", "/");
             } else {
-                writer.write(FILE_PREFIX + subDir.replace("\\", "/"));
+                reply = FILE_PREFIX + subDir.replace("\\", "/");
             }
+            new ServletResponse(HttpStatus.OK_200, reply).send(resp, callback);
         } catch (IOException e) {
-            resp.sendError(HttpServletResponse.SC_BAD_REQUEST, "Error while handling request: " + e.getMessage());
+            Response.writeError(req, resp, callback, HttpStatus.BAD_REQUEST_400, "Error while handling request: " + e.getMessage());
         }
     }
 
@@ -103,37 +103,42 @@ public class FileServlet extends GridServlet {
      * GET `/grid/admin/FileServlet?file=file:<filePath>` will download file present in the `upload` directory only. The path is relative to this folder
      * GET `/grid/admin/FileServlet/<filePath>` will download file present in the `upload` directory only. The path is relative to this folder. This is used by mobile tests to make application file available to appium.
      */
-    protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws IOException {
-        try (
-                ServletOutputStream outputStream = resp.getOutputStream()) {
-
-            String fileLocation = req.getParameter("file");
+    @Override
+    protected void doGet(Request req, Response resp, Callback callback) {
+        try {
+            String fileLocation = getParameter(req, "file");
             if (fileLocation != null) {
                 if (!fileLocation.startsWith(FILE_PREFIX)) {
-                    resp.sendError(HttpServletResponse.SC_BAD_REQUEST, "file parameter must begin with 'file:'");
+                    Response.writeError(req, resp, callback, HttpStatus.BAD_REQUEST_400, "file parameter must begin with 'file:'");
+                    return;
                 }
             } else {
-                fileLocation = FILE_PREFIX + req.getPathInfo().substring(1);
+                String path = req.getHttpURI().getDecodedPath();
+                int index = path.indexOf(SERVLET_NAME + "/");
+                String relativePath = index < 0 ? path : path.substring(index + SERVLET_NAME.length() + 1);
+                fileLocation = FILE_PREFIX + (relativePath.startsWith("/") ? relativePath.substring(1) : relativePath);
             }
 
             // only files in upload folder will be allowed
             if (!fileLocation.startsWith(FILE_PREFIX + UPLOAD_DIR + "/")) {
-                resp.sendError(HttpServletResponse.SC_NOT_ACCEPTABLE, "file not found: " + fileLocation);
+                Response.writeError(req, resp, callback, HttpStatus.NOT_ACCEPTABLE_406, "file not found: " + fileLocation);
+                return;
             }
 
             File toDownload = Paths.get(Utils.getRootdir(), fileLocation.replace(FILE_PREFIX, "")).toFile();
             if (!toDownload.isFile() || !toDownload.toPath().normalize().startsWith(Paths.get(Utils.getRootdir()))) {
-                resp.sendError(HttpServletResponse.SC_NOT_FOUND, fileLocation + " not found");
+                Response.writeError(req, resp, callback, HttpStatus.NOT_FOUND_404, fileLocation + " not found");
+                return;
             }
 
-            resp.addHeader("content-disposition", String.format("attachment; filename=\"%s\"", toDownload.getName()));
-            FileUtils.copy(toDownload, resp.getOutputStream());
+            resp.getHeaders().put("content-disposition", String.format("attachment; filename=\"%s\"", toDownload.getName()));
+            resp.getHeaders().put(HttpHeader.CONTENT_LENGTH, toDownload.length());
+            Content.copy(Content.Source.from(toDownload.toPath()), resp, callback);
 
-        } catch (IOException e) {
-            resp.sendError(HttpServletResponse.SC_BAD_REQUEST, "Error while handling request: " + e.getMessage());
+        } catch (Exception e) {
+            Response.writeError(req, resp, callback, HttpStatus.BAD_REQUEST_400, "Error while handling request: " + e.getMessage());
         }
     }
-
     /**
      * Remove files / folders older than 1 day
      */

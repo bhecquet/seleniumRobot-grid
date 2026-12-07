@@ -1,21 +1,20 @@
 package com.infotel.seleniumrobot.grid.servlets.server;
 
-import jakarta.servlet.ServletException;
-import jakarta.servlet.http.HttpServlet;
-import jakarta.servlet.http.HttpServletRequest;
-import jakarta.servlet.http.HttpServletResponse;
 import org.apache.commons.io.IOUtils;
+import org.eclipse.jetty.http.HttpHeader;
+import org.eclipse.jetty.http.HttpStatus;
+import org.eclipse.jetty.server.Handler;
+import org.eclipse.jetty.server.Request;
+import org.eclipse.jetty.server.Response;
+import org.eclipse.jetty.util.Callback;
 
 import java.io.IOException;
+import java.io.InputStream;
+import java.nio.ByteBuffer;
 
-public class ResourceServlet extends HttpServlet {
+public class ResourceServlet extends Handler.Abstract {
 
-    /**
-     *
-     */
-    private static final long serialVersionUID = 1L;
-
-    private String resourceFile;
+    private final String resourceFile;
 
     /**
      * The file to expose. This must be stored in resources
@@ -25,21 +24,28 @@ public class ResourceServlet extends HttpServlet {
         this.resourceFile = resourceFile;
     }
 
-    /**
-     * Allow downloading of files in upload folder
-     */
-    protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
-        try {
+    @Override
+    public boolean handle(Request request, Response response, Callback callback) {
+        if (!"GET".equals(request.getMethod())) {
+            Response.writeError(request, response, callback, HttpStatus.METHOD_NOT_ALLOWED_405);
+            return true;
+        }
+        try (InputStream resource = getClass().getResourceAsStream(this.resourceFile)) {
+            if (resource == null) {
+                Response.writeError(request, response, callback, HttpStatus.NOT_FOUND_404, this.resourceFile + " not found");
+                return true;
+            }
             if (this.resourceFile.endsWith(".css")) {
-                resp.addHeader("Content-Type", "text/css ");
+                response.getHeaders().put(HttpHeader.CONTENT_TYPE, "text/css");
             }
             if (this.resourceFile.endsWith(".js")) {
-                resp.addHeader("Content-Type", "text/javascript");
+                response.getHeaders().put(HttpHeader.CONTENT_TYPE, "text/javascript");
             }
-            IOUtils.copy(getClass().getResourceAsStream(this.resourceFile), resp.getOutputStream());
+            response.write(true, ByteBuffer.wrap(IOUtils.toByteArray(resource)), callback);
         } catch (IOException e) {
-            resp.sendError(HttpServletResponse.SC_BAD_REQUEST, "Error while handling request: " + e.getMessage());
+            Response.writeError(request, response, callback, HttpStatus.BAD_REQUEST_400, "Error while handling request: " + e.getMessage());
         }
+        return true;
     }
 
 }

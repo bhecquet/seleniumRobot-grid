@@ -3,8 +3,8 @@ package com.infotel.seleniumrobot.grid.servlets.server;
 import org.eclipse.jetty.server.Connector;
 import org.eclipse.jetty.server.Server;
 import org.eclipse.jetty.server.ServerConnector;
-import org.eclipse.jetty.servlet.ServletHandler;
-import org.eclipse.jetty.servlet.ServletHolder;
+import org.eclipse.jetty.http.pathmap.PathSpec;
+import org.eclipse.jetty.server.handler.PathMappingsHandler;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -24,12 +24,12 @@ public class WebServer {
         connector.setPort(port);
         server.setConnectors(new Connector[] {connector});
         
-        ServletHandler servletHandler = new ServletHandler();
-        server.setHandler(servletHandler);
-        
-        servletHandler.addServletWithMapping(NodeStatusServlet.class, "/extra/NodeStatusServlet");
-        servletHandler.addServletWithMapping(NodeTaskServlet.class, "/extra/NodeTaskServlet");
-        servletHandler.addServletWithMapping(FileServlet.class, "/extra/FileServlet");
+        PathMappingsHandler handlers = new PathMappingsHandler();
+        server.setHandler(handlers);
+
+        handlers.addMapping(PathSpec.from("/extra/NodeStatusServlet"), new NodeStatusServlet());
+        handlers.addMapping(PathSpec.from("/extra/NodeTaskServlet"), new NodeTaskServlet());
+        handlers.addMapping(PathSpec.from("/extra/FileServlet/*"), new FileServlet());
         server.start();
     }
 
@@ -62,16 +62,16 @@ public class WebServer {
     	connector.setPort(port);
     	server.setConnectors(new Connector[] {connector});
     	
-    	ServletHandler servletHandler = new ServletHandler();
-    	server.setHandler(servletHandler);
+    	PathMappingsHandler handlers = new PathMappingsHandler();
+    	server.setHandler(handlers);
 
         for (Map.Entry<String, String> entry: getRouterResourceMapping().entrySet()) {
-            servletHandler.addServletWithMapping(new ServletHolder(new ResourceServlet(entry.getKey())), entry.getValue());
+            handlers.addMapping(PathSpec.from(entry.getValue()), new ResourceServlet(entry.getKey()));
         }
     	
-    	servletHandler.addServletWithMapping(GuiServlet.class, "/grid/admin/GuiServlet");
-    	servletHandler.addServletWithMapping(FileServlet.class, "/grid/admin/FileServlet");
-    	servletHandler.addServletWithMapping(StatusServlet.class, "/grid/admin/StatusServlet");
+    	handlers.addMapping(PathSpec.from("/grid/admin/GuiServlet"), new GuiServlet());
+    	handlers.addMapping(PathSpec.from("/grid/admin/FileServlet/*"), new FileServlet());
+    	handlers.addMapping(PathSpec.from("/grid/admin/StatusServlet"), new StatusServlet());
     	server.start();
     }	
 	

@@ -29,8 +29,11 @@ import com.seleniumtests.driver.CustomEventFiringWebDriver;
 import com.seleniumtests.driver.DriverMode;
 import com.seleniumtests.util.osutility.OSUtilityFactory;
 import com.seleniumtests.util.osutility.ProcessInfo;
-import jakarta.servlet.http.HttpServletRequest;
-import jakarta.servlet.http.HttpServletResponse;
+import org.eclipse.jetty.http.HttpStatus;
+import org.eclipse.jetty.server.Request;
+import org.eclipse.jetty.server.Response;
+import org.eclipse.jetty.util.Callback;
+import org.eclipse.jetty.io.Content;
 import kong.unirest.core.HttpResponse;
 import kong.unirest.core.Unirest;
 import kong.unirest.core.UnirestException;
@@ -79,12 +82,12 @@ public class NodeTaskServlet extends GridServlet {
      * - `action=setProperty&key=<key>&value=<value>` set java property for the node
      */
     @Override
-    protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws IOException {
+    protected void doPost(Request req, Response resp, Callback callback) {
         try {
-            ServletResponse response = executePostAction(req.getParameterMap(), req.getContentType(), req.getInputStream());
-            response.send(resp);
+            ServletResponse response = executePostAction(getParameterMap(req), getContentType(req), Content.Source.asInputStream(req));
+            response.send(resp, callback);
         } catch (Exception e) {
-            resp.sendError(HttpServletResponse.SC_BAD_REQUEST, e.getMessage());
+            Response.writeError(req, resp, callback, HttpStatus.BAD_REQUEST_400, e.getMessage());
         }
     }
 
@@ -140,22 +143,22 @@ public class NodeTaskServlet extends GridServlet {
                 try {
                     content = Base64.getEncoder().encodeToString(IOUtils.toByteArray(inputStream));
                 } catch (IOException e) {
-                    return new ServletResponse(HttpServletResponse.SC_BAD_REQUEST, "Cannot decode input stream");
+                    return new ServletResponse(HttpStatus.BAD_REQUEST_400, "Cannot decode input stream");
                 }
 
                 return uploadFile(parameters.get("name")[0], content);
 
             case "setProperty":
                 System.setProperty(parameters.get("key")[0], parameters.get("value")[0]);
-                return new ServletResponse(HttpServletResponse.SC_OK, "Property set");
+                return new ServletResponse(HttpStatus.OK_200, "Property set");
 
             case "clean":
 
                 try {
                     new CleanNodeTask().execute();
-                    return new ServletResponse(HttpServletResponse.SC_OK, "clean done");
+                    return new ServletResponse(HttpStatus.OK_200, "clean done");
                 } catch (Exception e) {
-                    return new ServletResponse(HttpServletResponse.SC_INTERNAL_SERVER_ERROR, "Error cleaning node");
+                    return new ServletResponse(HttpStatus.INTERNAL_SERVER_ERROR_500, "Error cleaning node");
                 }
 
                 // call POST /extra/NodeTaskServlet/command with name=<program_name>,arg0=<arg0>,arg1=<arg1>
@@ -175,7 +178,7 @@ public class NodeTaskServlet extends GridServlet {
                         parameters.getOrDefault("timeout", new String[]{null})[0] == null ? null : Integer.parseInt(parameters.get("timeout")[0]));
 
             default:
-                return new ServletResponse(HttpServletResponse.SC_NOT_FOUND, String.format("POST Action %s not supported by servlet", parameters.get(ACTION)[0]));
+                return new ServletResponse(HttpStatus.NOT_FOUND_404, String.format("POST Action %s not supported by servlet", parameters.get(ACTION)[0]));
         }
     }
 
@@ -190,12 +193,12 @@ public class NodeTaskServlet extends GridServlet {
      * - `action=processList&name=myprocessName`: returns the list of PIDs whose process name is the requested one
      */
     @Override
-    protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws IOException {
+    protected void doGet(Request req, Response resp, Callback callback) {
         try {
-            ServletResponse response = executeGetAction(req.getParameterMap(), req.getContentType(), req.getInputStream());
-            response.send(resp);
+            ServletResponse response = executeGetAction(getParameterMap(req), getContentType(req), Content.Source.asInputStream(req));
+            response.send(resp, callback);
         } catch (Exception e) {
-            resp.sendError(HttpServletResponse.SC_BAD_REQUEST, e.getMessage());
+            Response.writeError(req, resp, callback, HttpStatus.BAD_REQUEST_400, e.getMessage());
         }
 
     }
@@ -236,7 +239,7 @@ public class NodeTaskServlet extends GridServlet {
                 return getProcessList(processName);
 
             default:
-                return new ServletResponse(HttpServletResponse.SC_NOT_FOUND, String.format("GET Action %s not supported by servlet", parameters.get(ACTION)[0]));
+                return new ServletResponse(HttpStatus.NOT_FOUND_404, String.format("GET Action %s not supported by servlet", parameters.get(ACTION)[0]));
         }
     }
 
@@ -276,10 +279,10 @@ public class NodeTaskServlet extends GridServlet {
             CommandTask commandTask = CommandTask.getInstance();
             commandTask.setCommand(commandName, args, timeout);
             commandTask.execute();
-            return new ServletResponse(HttpServletResponse.SC_OK, commandTask.getResult());
+            return new ServletResponse(HttpStatus.OK_200, commandTask.getResult());
         } catch (Exception e) {
             logger.warn("Could not execute command: {}", e.getMessage(), e);
-            return new ServletResponse(HttpServletResponse.SC_INTERNAL_SERVER_ERROR, e.getMessage());
+            return new ServletResponse(HttpStatus.INTERNAL_SERVER_ERROR_500, e.getMessage());
         } finally {
             if (sessionKey != null) {
                 logger.info("enable timeout after command execution");
@@ -297,10 +300,10 @@ public class NodeTaskServlet extends GridServlet {
             logger.info("killing process {}", taskName.replaceAll("[\n\r]", "_"));
             new KillTask().withName(taskName)
                     .execute();
-            return new ServletResponse(HttpServletResponse.SC_OK, "process killed");
+            return new ServletResponse(HttpStatus.OK_200, "process killed");
         } catch (Exception e) {
             logger.warn("Could not kill process: {}", e.getMessage(), e);
-            return new ServletResponse(HttpServletResponse.SC_INTERNAL_SERVER_ERROR, e.getMessage());
+            return new ServletResponse(HttpStatus.INTERNAL_SERVER_ERROR_500, e.getMessage());
         }
     }
 
@@ -310,10 +313,10 @@ public class NodeTaskServlet extends GridServlet {
             assert pid != null;
             new KillTask().withPid(pid)
                     .execute();
-            return new ServletResponse(HttpServletResponse.SC_OK, "process killed");
+            return new ServletResponse(HttpStatus.OK_200, "process killed");
         } catch (Exception e) {
             logger.warn("Could not kill process: {}", e.getMessage(), e);
-            return new ServletResponse(HttpServletResponse.SC_INTERNAL_SERVER_ERROR, e.getMessage());
+            return new ServletResponse(HttpStatus.INTERNAL_SERVER_ERROR_500, e.getMessage());
         }
     }
 
@@ -327,9 +330,9 @@ public class NodeTaskServlet extends GridServlet {
         try {
             logger.info("left clic at {},{}", x, y);
             CustomEventFiringWebDriver.leftClicOnDesktopAt(onlyMainScreen, x, y, DriverMode.LOCAL, null);
-            return new ServletResponse(HttpServletResponse.SC_OK, "left clic ok");
+            return new ServletResponse(HttpStatus.OK_200, "left clic ok");
         } catch (Exception e) {
-            return new ServletResponse(HttpServletResponse.SC_INTERNAL_SERVER_ERROR, e.getMessage());
+            return new ServletResponse(HttpStatus.INTERNAL_SERVER_ERROR_500, e.getMessage());
         }
     }
 
@@ -337,9 +340,9 @@ public class NodeTaskServlet extends GridServlet {
         try {
             logger.info("mouse coordinates");
             Point coords = CustomEventFiringWebDriver.getMouseCoordinates(DriverMode.LOCAL, null);
-            return new ServletResponse(HttpServletResponse.SC_OK, String.format("%d,%d", coords.x, coords.y));
+            return new ServletResponse(HttpStatus.OK_200, String.format("%d,%d", coords.x, coords.y));
         } catch (Exception e) {
-            return new ServletResponse(HttpServletResponse.SC_INTERNAL_SERVER_ERROR, e.getMessage());
+            return new ServletResponse(HttpStatus.INTERNAL_SERVER_ERROR_500, e.getMessage());
         }
     }
 
@@ -353,9 +356,9 @@ public class NodeTaskServlet extends GridServlet {
         try {
             logger.info("left clic at {},{}", x, y);
             CustomEventFiringWebDriver.doubleClickOnDesktopAt(onlyMainScreen, x, y, DriverMode.LOCAL, null);
-            return new ServletResponse(HttpServletResponse.SC_OK, "double clic ok");
+            return new ServletResponse(HttpStatus.OK_200, "double clic ok");
         } catch (Exception e) {
-            return new ServletResponse(HttpServletResponse.SC_INTERNAL_SERVER_ERROR, e.getMessage());
+            return new ServletResponse(HttpStatus.INTERNAL_SERVER_ERROR_500, e.getMessage());
         }
     }
 
@@ -369,9 +372,9 @@ public class NodeTaskServlet extends GridServlet {
         try {
             logger.info("right clic at {},{}", x, y);
             CustomEventFiringWebDriver.rightClicOnDesktopAt(onlyMainScreen, x, y, DriverMode.LOCAL, null);
-            return new ServletResponse(HttpServletResponse.SC_OK, "right clic ok");
+            return new ServletResponse(HttpStatus.OK_200, "right clic ok");
         } catch (Exception e) {
-            return new ServletResponse(HttpServletResponse.SC_INTERNAL_SERVER_ERROR, e.getMessage());
+            return new ServletResponse(HttpStatus.INTERNAL_SERVER_ERROR_500, e.getMessage());
         }
     }
 
@@ -381,10 +384,10 @@ public class NodeTaskServlet extends GridServlet {
     private ServletResponse takeScreenshot() {
         logger.info("taking screenshot");
         try {
-            return new ServletResponse(HttpServletResponse.SC_OK, CustomEventFiringWebDriver.captureDesktopToBase64String(DriverMode.LOCAL, null));
+            return new ServletResponse(HttpStatus.OK_200, CustomEventFiringWebDriver.captureDesktopToBase64String(DriverMode.LOCAL, null));
         } catch (Exception e) {
             logger.error("Error sending screenshot", e);
-            return new ServletResponse(HttpServletResponse.SC_INTERNAL_SERVER_ERROR, e.getMessage());
+            return new ServletResponse(HttpStatus.INTERNAL_SERVER_ERROR_500, e.getMessage());
         }
     }
 
@@ -397,9 +400,9 @@ public class NodeTaskServlet extends GridServlet {
         try {
             logger.info("sending keys: {}", keys);
             CustomEventFiringWebDriver.sendKeysToDesktop(keys, DriverMode.LOCAL, null);
-            return new ServletResponse(HttpServletResponse.SC_OK, "send keys");
+            return new ServletResponse(HttpStatus.OK_200, "send keys");
         } catch (Exception e) {
-            return new ServletResponse(HttpServletResponse.SC_INTERNAL_SERVER_ERROR, e.getMessage());
+            return new ServletResponse(HttpStatus.INTERNAL_SERVER_ERROR_500, e.getMessage());
         }
     }
 
@@ -412,9 +415,9 @@ public class NodeTaskServlet extends GridServlet {
         try {
             logger.info("writing text: {}", text.replaceAll("[\n\r]", "_"));
             CustomEventFiringWebDriver.writeToDesktop(text, DriverMode.LOCAL, null);
-            return new ServletResponse(HttpServletResponse.SC_OK, "write text ok");
+            return new ServletResponse(HttpStatus.OK_200, "write text ok");
         } catch (Exception e) {
-            return new ServletResponse(HttpServletResponse.SC_INTERNAL_SERVER_ERROR, e.getMessage());
+            return new ServletResponse(HttpStatus.INTERNAL_SERVER_ERROR_500, e.getMessage());
         }
     }
 
@@ -428,9 +431,9 @@ public class NodeTaskServlet extends GridServlet {
         try {
             logger.info("display step: {}", stepName.replaceAll("[\n\r]", "_"));
             new DisplayRunningStepTask(stepName, sessionId).execute();
-            return new ServletResponse(HttpServletResponse.SC_OK, "display step ok");
+            return new ServletResponse(HttpStatus.OK_200, "display step ok");
         } catch (Exception e) {
-            return new ServletResponse(HttpServletResponse.SC_INTERNAL_SERVER_ERROR, e.getMessage());
+            return new ServletResponse(HttpStatus.INTERNAL_SERVER_ERROR_500, e.getMessage());
         }
     }
 
@@ -444,16 +447,16 @@ public class NodeTaskServlet extends GridServlet {
         try {
             logger.info("uploading file: {}", fileName.replaceAll("[\n\r]", "_"));
             CustomEventFiringWebDriver.uploadFile(fileName, fileContent, DriverMode.LOCAL, null);
-            return new ServletResponse(HttpServletResponse.SC_OK, "upload file ok");
+            return new ServletResponse(HttpStatus.OK_200, "upload file ok");
         } catch (Exception e) {
-            return new ServletResponse(HttpServletResponse.SC_INTERNAL_SERVER_ERROR, e.getMessage());
+            return new ServletResponse(HttpStatus.INTERNAL_SERVER_ERROR_500, e.getMessage());
         }
     }
 
     private ServletResponse sendVersion() {
         Map<String, String> version = new HashMap<>();
         version.put("version", Utils.getCurrentversion());
-        return new ServletResponse(HttpServletResponse.SC_OK, new JSONObject(version).toString(), MediaType.JSON_UTF_8);
+        return new ServletResponse(HttpStatus.OK_200, new JSONObject(version).toString(), MediaType.JSON_UTF_8);
     }
 
     private ServletResponse startVideoCapture(String sessionId) {
@@ -463,10 +466,10 @@ public class NodeTaskServlet extends GridServlet {
             new StartVideoCaptureTask(sessionId).execute();
 
             logger.info("video capture started");
-            return new ServletResponse(HttpServletResponse.SC_OK, "start video ok");
+            return new ServletResponse(HttpStatus.OK_200, "start video ok");
         } catch (Exception e) {
             logger.error("Error starting video capture", e);
-            return new ServletResponse(HttpServletResponse.SC_INTERNAL_SERVER_ERROR, e.getMessage());
+            return new ServletResponse(HttpStatus.INTERNAL_SERVER_ERROR_500, e.getMessage());
         }
     }
 
@@ -484,12 +487,12 @@ public class NodeTaskServlet extends GridServlet {
 
             logger.info("video capture stopped");
             if (videoFile != null) {
-                return new ServletResponse(HttpServletResponse.SC_OK, videoFile, videoFile.getName().endsWith(".avi") ? MediaType.create("video", "x-msvideo") : MediaType.MP4_VIDEO);
+                return new ServletResponse(HttpStatus.OK_200, videoFile, videoFile.getName().endsWith(".avi") ? MediaType.create("video", "x-msvideo") : MediaType.MP4_VIDEO);
             }
-            return new ServletResponse(HttpServletResponse.SC_NOT_FOUND, "no video to send");
+            return new ServletResponse(HttpStatus.NOT_FOUND_404, "no video to send");
         } catch (Exception e) {
             logger.error("Error stopping video capture", e);
-            return new ServletResponse(HttpServletResponse.SC_INTERNAL_SERVER_ERROR, e.getMessage());
+            return new ServletResponse(HttpStatus.INTERNAL_SERVER_ERROR_500, e.getMessage());
         }
     }
 
@@ -510,10 +513,10 @@ public class NodeTaskServlet extends GridServlet {
                     .execute()
                     .getProcessPids();
 
-            return new ServletResponse(HttpServletResponse.SC_OK, StringUtils.join(pidsToReturn, ","));
+            return new ServletResponse(HttpStatus.OK_200, StringUtils.join(pidsToReturn, ","));
         } catch (Exception e) {
             logger.error("Error sending browser pids", e);
-            return new ServletResponse(HttpServletResponse.SC_INTERNAL_SERVER_ERROR, e.getMessage());
+            return new ServletResponse(HttpStatus.INTERNAL_SERVER_ERROR_500, e.getMessage());
         }
     }
 
@@ -532,10 +535,10 @@ public class NodeTaskServlet extends GridServlet {
                     .execute()
                     .getProcessPids();
 
-            return new ServletResponse(HttpServletResponse.SC_OK, StringUtils.join(subProcessPids, ","));
+            return new ServletResponse(HttpStatus.OK_200, StringUtils.join(subProcessPids, ","));
         } catch (Exception e) {
             logger.error("Error sending browser/driver pids", e);
-            return new ServletResponse(HttpServletResponse.SC_INTERNAL_SERVER_ERROR, e.getMessage());
+            return new ServletResponse(HttpStatus.INTERNAL_SERVER_ERROR_500, e.getMessage());
         }
     }
 
@@ -554,10 +557,10 @@ public class NodeTaskServlet extends GridServlet {
                     .map(ProcessInfo::getPid)
                     .toList();
 
-            return new ServletResponse(HttpServletResponse.SC_OK, StringUtils.join(pidsToReturn, ","));
+            return new ServletResponse(HttpStatus.OK_200, StringUtils.join(pidsToReturn, ","));
         } catch (Exception e) {
             logger.error("Error sending browser pids", e);
-            return new ServletResponse(HttpServletResponse.SC_INTERNAL_SERVER_ERROR, e.getMessage());
+            return new ServletResponse(HttpStatus.INTERNAL_SERVER_ERROR_500, e.getMessage());
         }
     }
 

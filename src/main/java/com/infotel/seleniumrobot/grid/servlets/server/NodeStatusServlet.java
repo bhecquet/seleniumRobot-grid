@@ -16,9 +16,10 @@ import javax.management.InstanceNotFoundException;
 import javax.management.IntrospectionException;
 import javax.management.MalformedObjectNameException;
 import javax.management.ReflectionException;
-import jakarta.servlet.ServletException;
-import jakarta.servlet.http.HttpServletRequest;
-import jakarta.servlet.http.HttpServletResponse;
+import org.eclipse.jetty.http.HttpStatus;
+import org.eclipse.jetty.server.Request;
+import org.eclipse.jetty.server.Response;
+import org.eclipse.jetty.util.Callback;
 
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -43,10 +44,6 @@ public class NodeStatusServlet extends GridServlet {
 	
 	private final Json json = new Json();
 	
-	/**
-	 * 
-	 */
-	private static final long serialVersionUID = 1L;
 	private static final String RESOURCE_LOADER_PATH = "org.apache.velocity.runtime.resource.loader.ClasspathResourceLoader";
 	private static final Logger logger = LogManager.getLogger(NodeStatusServlet.class);
 
@@ -78,9 +75,9 @@ public class NodeStatusServlet extends GridServlet {
 	 * }
 	 */
 	@Override
-	protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
-		ServletResponse response = getStatus(req.getParameter("format"));
-		response.send(resp);
+	protected void doGet(Request req, Response resp, Callback callback) {
+		ServletResponse response = getStatus(getParameter(req, "format"));
+		response.send(resp, callback);
 	}
 
 	public ServletResponse getStatus(String format) {
@@ -97,9 +94,9 @@ public class NodeStatusServlet extends GridServlet {
 	 * It won't accept any new session, but current test session will continue. Allowed values are 'ACTIVE' and 'INACTIVE'
 	 */
 	@Override
-	protected void doPost(HttpServletRequest request, HttpServletResponse resp) {
-		ServletResponse response = setStatus(request.getParameter("status"));
-		response.send(resp);
+	protected void doPost(Request request, Response resp, Callback callback) {
+		ServletResponse response = setStatus(getParameter(request, "status"));
+		response.send(resp, callback);
 	}
 
 	public ServletResponse setStatus(String statusString) {
@@ -116,10 +113,10 @@ public class NodeStatusServlet extends GridServlet {
 			}
 		} catch (IllegalArgumentException e) {
 			msg = "you must provide a 'status' parameter (either 'active' or 'inactive')";
-			return new ServletResponse(HttpServletResponse.SC_INTERNAL_SERVER_ERROR, msg);
+			return new ServletResponse(HttpStatus.INTERNAL_SERVER_ERROR_500, msg);
 		}
 
-		return new ServletResponse(HttpServletResponse.SC_OK, msg);
+		return new ServletResponse(HttpStatus.OK_200, msg);
 	}
 	
 	/**
@@ -128,9 +125,9 @@ public class NodeStatusServlet extends GridServlet {
 	private ServletResponse getJsonStatus() {
 		try {
 			Object res = buildNodeStatus();
-			return new ServletResponse(HttpServletResponse.SC_OK, json.toJson(res), MediaType.JSON_UTF_8);
+			return new ServletResponse(HttpStatus.OK_200, json.toJson(res), MediaType.JSON_UTF_8);
 		} catch (Throwable e) {
-			return new ServletResponse(HttpServletResponse.SC_INTERNAL_SERVER_ERROR, e.getMessage());
+			return new ServletResponse(HttpStatus.INTERNAL_SERVER_ERROR_500, e.getMessage());
 		}	
 	}
 	
@@ -216,9 +213,9 @@ public class NodeStatusServlet extends GridServlet {
 
 			t.merge( context, writer );
 
-			return new ServletResponse(HttpServletResponse.SC_OK, writer.toString(), MediaType.HTML_UTF_8);
+			return new ServletResponse(HttpStatus.OK_200, writer.toString(), MediaType.HTML_UTF_8);
         } catch (Exception e) {
-			return new ServletResponse(HttpServletResponse.SC_INTERNAL_SERVER_ERROR, "Error sending reply: " + e.getMessage());
+			return new ServletResponse(HttpStatus.INTERNAL_SERVER_ERROR_500, "Error sending reply: " + e.getMessage());
         }
 	}
 	
