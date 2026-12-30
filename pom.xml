@@ -60,6 +60,7 @@
         <sonar.projectKey>bhecquet_seleniumRobot-grid</sonar.projectKey>
         <sonar.organization>bhecquet</sonar.organization>
         <sonar.host.url>https://sonarcloud.io</sonar.host.url>
+        <skipZipAssembly>true</skipZipAssembly>
     </properties>
 
     <dependencies>
@@ -112,7 +113,7 @@
         <dependency>
             <groupId>com.infotel.seleniumRobot</groupId>
             <artifactId>grid-extensions-selenium4</artifactId>
-            <version>[5.2.10,)</version>
+            <version>5.2.10</version>
             <exclusions>
                 <exclusion>
                     <groupId>org.apache.commons</groupId>
@@ -396,6 +397,7 @@
                             <goal>single</goal>
                         </goals>
                         <configuration>
+                            <skipAssembly>${skipZipAssembly}</skipAssembly> <!-- not produced anymore -->
                             <finalName>${project.artifactId}</finalName>
                             <appendAssemblyId>false</appendAssemblyId>
                             <archiveBaseDirectory>${project.build.directory}</archiveBaseDirectory>

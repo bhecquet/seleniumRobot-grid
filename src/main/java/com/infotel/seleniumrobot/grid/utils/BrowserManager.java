@@ -117,7 +117,6 @@ public class BrowserManager {
 
         installedBrowsersWithVersion.entrySet().stream()
                 .flatMap(browserInfoEntry -> browserInfoEntry.getValue().stream()
-                        .filter(browserInfo -> browserInfo.getDriverFileName() != null)
                         .map(browserInfo -> Map.entry(browserInfoEntry.getKey(), browserInfo)))
                 .forEach(entry -> {
                     BrowserType type = entry.getKey();

@@ -75,6 +75,7 @@ public class LocalAppiumLauncher {
 
     /**
      * Method for generating options passed to appium (e.g: logging)
+     * relaxed-security will enable many features (e.g: chromedriver autodownload: https://appium.github.io/appium-uiautomator2-driver/latest/reference/insecure-features/)
      */
     private void generateOptions() {
         if (logFile != null) {
