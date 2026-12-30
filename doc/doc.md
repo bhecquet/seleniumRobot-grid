@@ -149,9 +149,15 @@ For hub, start grid with `java -cp seleniumRobot-grid.jar com.infotel.seleniumro
 
 ### Running node ###
 
-**Driver arfifact** must be deployed, for example, using (for windows node, for others, replace seleniumRobot-windows-driver by 'seleniumRobot-linux-driver' or 'seleniumRobot-mac-driver'): `mvn -U org.apache.maven.plugins:maven-dependency-plugin:2.8:copy -Dartifact=com.infotel.seleniumRobot:seleniumRobot-windows-driver:RELEASE:jar -DoutputDirectory=<path_to_deployed_selenium_robot>/lib/drivers  -Dmdep.overWriteReleases=true -Dmdep.stripVersion=true`
+#### Driver arfifact
+It must be deployed **ONLY** if you need IE browser attachment (attaching an existing instance).
+For example, using (for windows node, for others, replace seleniumRobot-windows-driver by 'seleniumRobot-linux-driver' or 'seleniumRobot-mac-driver'): `mvn -U org.apache.maven.plugins:maven-dependency-plugin:2.8:copy -Dartifact=com.infotel.seleniumRobot:seleniumRobot-windows-driver:RELEASE:jar -DoutputDirectory=<path_to_deployed_selenium_robot>/lib/drivers  -Dmdep.overWriteReleases=true -Dmdep.stripVersion=true`
 
-For node, start with `java -cp seleniumRobot-grid.jar;lib/drivers/* com.infotel.seleniumrobot.grid.GridStarter node --grid-url http://localhost:4444` (use `-cp seleniumRobot-grid.jar:lib/drivers/*` on linux)
+In this case, add `;lib/drivers/*` to java classpath
+
+#### Run command
+
+For node, start with `java -cp seleniumRobot-grid.jar com.infotel.seleniumrobot.grid.GridStarter node --grid-url http://localhost:4444 --selenium-manager true` (use `-cp seleniumRobot-grid.jar:lib/drivers/*` on linux)
 
 
 This will generate the node configuration file (browser and mobile devices).<br/>
