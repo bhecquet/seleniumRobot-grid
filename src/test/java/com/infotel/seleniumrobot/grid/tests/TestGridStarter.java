@@ -24,6 +24,7 @@ import com.seleniumtests.browserfactory.SeleniumRobotCapabilityType;
 import com.seleniumtests.browserfactory.mobile.AdbWrapper;
 import com.seleniumtests.browserfactory.mobile.InstrumentsWrapper;
 import com.seleniumtests.browserfactory.mobile.MobileDevice;
+import com.seleniumtests.customexception.ConfigurationException;
 import com.seleniumtests.driver.BrowserType;
 import com.seleniumtests.util.osutility.OSCommand;
 import com.seleniumtests.util.osutility.OSUtility;
@@ -41,6 +42,7 @@ import org.testng.annotations.Test;
 import org.tomlj.Toml;
 import org.tomlj.TomlArray;
 import org.tomlj.TomlParseResult;
+import org.tomlj.TomlTable;
 
 import java.io.File;
 import java.nio.file.Files;
@@ -386,15 +388,15 @@ public class TestGridStarter extends BaseMockitoTest {
     public void testGenerationDesktopBrowsers() throws Exception {
 
         Map<BrowserType, List<BrowserInfo>> browsers = new LinkedHashMap<>();
-        BrowserInfo firefoxInfo = Mockito.spy(new BrowserInfo(BrowserType.FIREFOX, "110.0", "/usr/bin/firefox", false, true));
-        BrowserInfo chromeInfo = Mockito.spy(new BrowserInfo(BrowserType.CHROME, "120.0", "/usr/bin/chrome", false, false));
-        BrowserInfo edgeInfo = Mockito.spy(new BrowserInfo(BrowserType.EDGE, "121.0", "/usr/bin/edge", false, true));
-        BrowserInfo ieInfo = Mockito.spy(new BrowserInfo(BrowserType.INTERNET_EXPLORER, "11.0", "/home/iexplore", false, false));
+        BrowserInfo firefoxInfo = spy(new BrowserInfo(BrowserType.FIREFOX, "110.0", "/usr/bin/firefox", false, true));
+        BrowserInfo chromeInfo = spy(new BrowserInfo(BrowserType.CHROME, "120.0", "/usr/bin/chrome", false, false));
+        BrowserInfo edgeInfo = spy(new BrowserInfo(BrowserType.EDGE, "121.0", "/usr/bin/edge", false, true));
+        BrowserInfo ieInfo = spy(new BrowserInfo(BrowserType.INTERNET_EXPLORER, "11.0", "/home/iexplore", false, false));
 
-        Mockito.doReturn("geckodriver").when(firefoxInfo).getDriverFileName();
-        Mockito.doReturn("iedriver").when(ieInfo).getDriverFileName();
-        Mockito.doReturn("edgeDriver").when(edgeInfo).getDriverFileName();
-        Mockito.doReturn("chromeDriver").when(chromeInfo).getDriverFileName();
+        doReturn("geckodriver").when(firefoxInfo).getDriverFileName();
+        doReturn("iedriver").when(ieInfo).getDriverFileName();
+        doReturn("edgeDriver").when(edgeInfo).getDriverFileName();
+        doReturn("chromeDriver").when(chromeInfo).getDriverFileName();
 
         browsers.put(BrowserType.FIREFOX, Collections.singletonList(firefoxInfo));
         browsers.put(BrowserType.INTERNET_EXPLORER, Collections.singletonList(ieInfo));
@@ -472,11 +474,11 @@ public class TestGridStarter extends BaseMockitoTest {
     public void testGenerationDesktopBrowsersEdgeIeMode() throws Exception {
 
         Map<BrowserType, List<BrowserInfo>> browsers = new LinkedHashMap<>();
-        BrowserInfo edgeInfo = Mockito.spy(new BrowserInfo(BrowserType.EDGE, "97.0", "C:\\msedge.exe", false, false));
-        BrowserInfo ieInfo = Mockito.spy(new BrowserInfo(BrowserType.INTERNET_EXPLORER, "11.0", null));
+        BrowserInfo edgeInfo = spy(new BrowserInfo(BrowserType.EDGE, "97.0", "C:\\msedge.exe", false, false));
+        BrowserInfo ieInfo = spy(new BrowserInfo(BrowserType.INTERNET_EXPLORER, "11.0", null));
 
-        Mockito.doReturn("edgedriver").when(edgeInfo).getDriverFileName();
-        Mockito.doReturn("iedriver").when(ieInfo).getDriverFileName();
+        doReturn("edgedriver").when(edgeInfo).getDriverFileName();
+        doReturn("iedriver").when(ieInfo).getDriverFileName();
 
         browsers.put(BrowserType.EDGE, Collections.singletonList(edgeInfo));
         browsers.put(BrowserType.INTERNET_EXPLORER, Collections.singletonList(ieInfo));
@@ -524,11 +526,11 @@ public class TestGridStarter extends BaseMockitoTest {
     public void testGenerationDesktopBrowsersEdgeIeModeBeta() throws Exception {
 
         Map<BrowserType, List<BrowserInfo>> browsers = new LinkedHashMap<>();
-        BrowserInfo edgeInfo = Mockito.spy(new BrowserInfo(BrowserType.EDGE, "97.0", "C:\\msedge.exe", false, true));
-        BrowserInfo ieInfo = Mockito.spy(new BrowserInfo(BrowserType.INTERNET_EXPLORER, "11.0", null));
+        BrowserInfo edgeInfo = spy(new BrowserInfo(BrowserType.EDGE, "97.0", "C:\\msedge.exe", false, true));
+        BrowserInfo ieInfo = spy(new BrowserInfo(BrowserType.INTERNET_EXPLORER, "11.0", null));
 
-        Mockito.doReturn("edgedriver").when(edgeInfo).getDriverFileName();
-        Mockito.doReturn("iedriver").when(ieInfo).getDriverFileName();
+        doReturn("edgedriver").when(edgeInfo).getDriverFileName();
+        doReturn("iedriver").when(ieInfo).getDriverFileName();
 
         browsers.put(BrowserType.EDGE, Collections.singletonList(edgeInfo));
         browsers.put(BrowserType.INTERNET_EXPLORER, Collections.singletonList(ieInfo));
@@ -576,11 +578,11 @@ public class TestGridStarter extends BaseMockitoTest {
     public void testNodeTagsForGenerationDesktopBrowsers() throws Exception {
 
         Map<BrowserType, List<BrowserInfo>> browsers = new LinkedHashMap<>();
-        BrowserInfo firefoxInfo = Mockito.spy(new BrowserInfo(BrowserType.FIREFOX, "90.0", "/usr/bin/firefox", false, true));
-        BrowserInfo ieInfo = Mockito.spy(new BrowserInfo(BrowserType.INTERNET_EXPLORER, "11.0", null));
+        BrowserInfo firefoxInfo = spy(new BrowserInfo(BrowserType.FIREFOX, "90.0", "/usr/bin/firefox", false, true));
+        BrowserInfo ieInfo = spy(new BrowserInfo(BrowserType.INTERNET_EXPLORER, "11.0", null));
 
-        Mockito.doReturn("geckodriver").when(firefoxInfo).getDriverFileName();
-        Mockito.doReturn("iedriver").when(ieInfo).getDriverFileName();
+        doReturn("geckodriver").when(firefoxInfo).getDriverFileName();
+        doReturn("iedriver").when(ieInfo).getDriverFileName();
 
         browsers.put(BrowserType.FIREFOX, Collections.singletonList(firefoxInfo));
         browsers.put(BrowserType.INTERNET_EXPLORER, Collections.singletonList(ieInfo));
@@ -604,6 +606,148 @@ public class TestGridStarter extends BaseMockitoTest {
         }
     }
 
+
+    private JSONObject generateStereotype(BrowserType browserType, boolean driverProvided, boolean seleniumManager) throws Exception {
+        TomlTable table = generateDriverConfiguration(browserType, driverProvided, seleniumManager);
+        if (table == null) {
+            return new JSONObject();
+        } else {
+            return new JSONObject(table.getString("stereotype"));
+        }
+    }
+
+    private org.tomlj.TomlTable generateDriverConfiguration(BrowserType browserType, boolean driverProvided, boolean seleniumManager) throws Exception {
+        Map<BrowserType, List<BrowserInfo>> browsers = new LinkedHashMap<>();
+        BrowserInfo browserInfo = spy(new BrowserInfo(browserType, "120.0", "/usr/bin/browser", false, true));
+        // IE returns an empty driver name when the driver is not found
+
+        int expectedBrowserConfigurationCount = 1;
+        if (driverProvided) {
+            doReturn("/path/to/driver").when(browserInfo).getDriverFileName();
+        } else if (seleniumManager && browserType != BrowserType.INTERNET_EXPLORER) {
+            doReturn("").when(browserInfo).getDriverFileName();
+        } else { // case where drivers are too new in driver package => browser is skipped
+            expectedBrowserConfigurationCount = 0;
+            doThrow(new ConfigurationException("No driver available")).when(browserInfo).getDriverFileName();
+        }
+        browsers.put(browserType, Collections.singletonList(browserInfo));
+        mockedOSUtility.when(OSUtility::getInstalledBrowsersWithVersion).thenReturn(browsers);
+
+        try (MockedConstruction<LocalAppiumLauncher> mockedAppium = mockConstruction(LocalAppiumLauncher.class, (localAppiumLauncher, context) -> when(localAppiumLauncher.getDriverList()).thenReturn(new ArrayList<>()))) {
+
+            GridStarter starter = new GridStarter(new String[]{"node", "--selenium-manager", String.valueOf(seleniumManager)});
+            starter.rewriteJsonConf();
+
+            String confFile = starter.getLaunchConfig().getArgs()[starter.getLaunchConfig().getArgs().length - 1];
+            TomlParseResult conf = Toml.parse(new File(confFile).toPath());
+            TomlArray driverConfigurations = conf.getArrayOrEmpty(List.of("node", "driver-configuration"));
+            Assert.assertEquals(driverConfigurations.size(), expectedBrowserConfigurationCount);
+            return driverConfigurations.size() > 0 ? driverConfigurations.getTable(0) : null;
+        }
+    }
+
+    private void checkInternetExplorer(boolean driverProvided, boolean seleniumManager) throws Exception {
+        org.tomlj.TomlTable configuration = generateDriverConfiguration(BrowserType.INTERNET_EXPLORER, driverProvided, seleniumManager);
+
+        JSONObject stereotype = configuration == null ? new JSONObject() : new JSONObject(configuration.getString("stereotype"));
+        if (driverProvided) {
+            Assert.assertTrue(configuration.getString("webdriver-executable").contains("/path/to/driver"));
+            Assert.assertTrue(stereotype.has(SessionSlotActions.EDGE_PATH));
+        } else {
+            // IE driver cannot be downloaded by selenium manager
+            Assert.assertNull(configuration);
+            Assert.assertFalse(stereotype.has(SessionSlotActions.EDGE_PATH));
+        }
+    }
+
+    @Test(groups = {"grid"})
+    public void testInternetExplorerWithDriverJarAndSeleniumManager() throws Exception {
+        checkInternetExplorer(true, true);
+    }
+
+    @Test(groups = {"grid"})
+    public void testInternetExplorerWithDriverJarAndNoSeleniumManager() throws Exception {
+        checkInternetExplorer(true, false);
+    }
+
+    @Test(groups = {"grid"})
+    public void testInternetExplorerWithoutDriverJarAndSeleniumManager() throws Exception {
+        checkInternetExplorer(false, true);
+    }
+
+    @Test(groups = {"grid"})
+    public void testInternetExplorerWithoutMatchingDriverInJarAndNoSeleniumManager() throws Exception {
+        checkInternetExplorer(false, false);
+    }
+
+    private void checkBrowserOptions(BrowserType browserType, String optionsKey, boolean driverProvided, boolean seleniumManager, boolean optionsExpected) throws Exception {
+        JSONObject stereotype = generateStereotype(browserType, driverProvided, seleniumManager);
+        if (optionsExpected) {
+            Assert.assertEquals(stereotype.getJSONObject(optionsKey).getString("binary"), "/usr/bin/browser");
+        } else {
+            Assert.assertFalse(stereotype.has(optionsKey));
+        }
+    }
+
+    @Test(groups = {"grid"})
+    public void testChromeWithDriverJarAndSeleniumManager() throws Exception {
+        checkBrowserOptions(BrowserType.CHROME, "goog:chromeOptions", true, true, true);
+    }
+
+    @Test(groups = {"grid"})
+    public void testChromeWithDriverJarAndNoSeleniumManager() throws Exception {
+        checkBrowserOptions(BrowserType.CHROME, "goog:chromeOptions", true, false, true);
+    }
+
+    @Test(groups = {"grid"})
+    public void testChromeWithoutDriverJarAndSeleniumManager() throws Exception {
+        checkBrowserOptions(BrowserType.CHROME, "goog:chromeOptions", false, true, true);
+    }
+
+    @Test(groups = {"grid"})
+    public void testChromeWithoutMatchingDriverInJarAndNoSeleniumManager() throws Exception {
+        checkBrowserOptions(BrowserType.CHROME, "goog:chromeOptions", false, false, false);
+    }
+
+    @Test(groups = {"grid"})
+    public void testEdgeWithDriverJarAndSeleniumManager() throws Exception {
+        checkBrowserOptions(BrowserType.EDGE, "ms:edgeOptions", true, true, true);
+    }
+
+    @Test(groups = {"grid"})
+    public void testEdgeWithDriverJarAndNoSeleniumManager() throws Exception {
+        checkBrowserOptions(BrowserType.EDGE, "ms:edgeOptions", true, false, true);
+    }
+
+    @Test(groups = {"grid"})
+    public void testEdgeWithoutDriverJarAndSeleniumManager() throws Exception {
+        checkBrowserOptions(BrowserType.EDGE, "ms:edgeOptions", false, true, true);
+    }
+
+    @Test(groups = {"grid"})
+    public void testEdgeWithoutMatchingDriverInJarAndNoSeleniumManager() throws Exception {
+        checkBrowserOptions(BrowserType.EDGE, "ms:edgeOptions", false, false, false);
+    }
+
+    @Test(groups = {"grid"})
+    public void testFirefoxWithDriverJarAndSeleniumManager() throws Exception {
+        checkBrowserOptions(BrowserType.FIREFOX, "moz:firefoxOptions", true, true, true);
+    }
+
+    @Test(groups = {"grid"})
+    public void testFirefoxWithDriverJarAndNoSeleniumManager() throws Exception {
+        checkBrowserOptions(BrowserType.FIREFOX, "moz:firefoxOptions", true, false, true);
+    }
+
+    @Test(groups = {"grid"})
+    public void testFirefoxWithoutDriverJarAndSeleniumManager() throws Exception {
+        checkBrowserOptions(BrowserType.FIREFOX, "moz:firefoxOptions", false, true, true);
+    }
+
+    @Test(groups = {"grid"})
+    public void testFirefoxWithoutDriverJarAndNoSeleniumManager() throws Exception {
+        checkBrowserOptions(BrowserType.FIREFOX, "moz:firefoxOptions", false, false, false);
+    }
 
     /**
      * check we initialize default profiles

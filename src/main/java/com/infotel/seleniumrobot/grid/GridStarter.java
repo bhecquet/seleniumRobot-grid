@@ -306,33 +306,54 @@ public class GridStarter {
     private static void addBrowserSpecificCapabilities(Entry<BrowserType, List<BrowserInfo>> browserEntry, BrowserInfo browserInfo, MutableCapabilities browserCaps, String driverPath, String ext, String edgePath, List<MutableCapabilities> caps) {
         // add driver path
         try {
-            if (browserInfo.getDriverFileName() != null) {
-                switch (browserEntry.getKey()) {
-                    case FIREFOX:
+
+            boolean addBrowser = Boolean.TRUE.equals(LaunchConfig.getCurrentLaunchConfig().doUseSeleniumManager()) || browserInfo.getDriverFileName() != null;
+
+            switch (browserEntry.getKey()) {
+                case FIREFOX:
+                    if (addBrowser) {
                         Map<String, Object> firefoxOptions = new HashMap<>();
                         firefoxOptions.put(BROWSER_BINARY, browserInfo.getPath().replace("\\", "/"));
                         browserCaps.setCapability(FirefoxOptions.FIREFOX_OPTIONS, firefoxOptions);
                         browserCaps.setCapability(LaunchConfig.DEFAULT_PROFILE_PATH, browserInfo.getDefaultProfilePath() == null ? "" : browserInfo.getDefaultProfilePath().replace("\\", "/"));
-                        break;
-                    case CHROME:
+                    } else {
+                        logger.warn("Browser firefox will be disabled");
+                        return; // do not add driver
+                    }
+                    break;
+                case CHROME:
+                    if (addBrowser) {
                         Map<String, Object> chromeOptions = new HashMap<>();
                         chromeOptions.put(BROWSER_BINARY, browserInfo.getPath().replace("\\", "/"));
                         browserCaps.setCapability(ChromeOptions.CAPABILITY, chromeOptions);
                         browserCaps.setCapability(LaunchConfig.DEFAULT_PROFILE_PATH, browserInfo.getDefaultProfilePath() == null ? "" : browserInfo.getDefaultProfilePath().replace("\\", "/"));
-                        break;
-                    case INTERNET_EXPLORER:
+                    } else {
+                        logger.warn("Browser chrome will be disabled");
+                        return; // do not add driver
+                    }
+                    break;
+                case INTERNET_EXPLORER:
+                    if (browserInfo.getDriverFileName() != null && !browserInfo.getDriverFileName().isEmpty()) {
                         browserCaps.setCapability(GridNodeConfiguration.WEBDRIVER_PATH, driverPath + browserInfo.getDriverFileName() + ext);
                         browserCaps.setCapability(SessionSlotActions.EDGE_PATH, edgePath == null ? "" : edgePath.replace("\\", "/"));
                         break;
-                    case EDGE:
+                    } else {
+                        return; // do not add driver
+                    }
+                case EDGE:
+                    if (addBrowser) {
                         Map<String, Object> edgeOptions = new HashMap<>();
                         edgeOptions.put(BROWSER_BINARY, browserInfo.getPath().replace("\\", "/"));
                         browserCaps.setCapability(EdgeOptions.CAPABILITY, edgeOptions);
                         browserCaps.setCapability(LaunchConfig.DEFAULT_PROFILE_PATH, browserInfo.getDefaultProfilePath() == null ? "" : browserInfo.getDefaultProfilePath().replace("\\", "/"));
-                        break;
-                    default:
-                }
+                    } else {
+                        logger.warn("Browser edge will be disabled");
+                        return; // do not add driver
+                    }
+                    break;
+                default:
             }
+
             caps.add(browserCaps);
         } catch (ConfigurationException e) {
             logger.warn("Browser {} will be disabled: {}", browserInfo.getBrowser(), e.getMessage());

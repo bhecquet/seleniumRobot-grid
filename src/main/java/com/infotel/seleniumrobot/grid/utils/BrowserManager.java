@@ -78,7 +78,12 @@ public class BrowserManager {
 
         // get list of all drivers for this platform
         String platformName = OSUtility.getCurrentPlatorm().toString().toLowerCase();
-        String[] driverList = IOUtils.readLines(GridStarter.class.getClassLoader().getResourceAsStream(String.format("driver-list-%s.txt", platformName)), StandardCharsets.UTF_8).get(0).split(",");
+        InputStream driverListResource = GridStarter.class.getClassLoader().getResourceAsStream(String.format("driver-list-%s.txt", platformName));
+        if (driverListResource == null) {
+            logger.info("driver package not found");
+            return;
+        }
+        String[] driverList = IOUtils.readLines(driverListResource, StandardCharsets.UTF_8).getFirst().split(",");
         List<String> platformDriverNames = new ArrayList<>();
 
         for (String driverNameWithPf : driverList) {
